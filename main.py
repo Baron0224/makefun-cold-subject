@@ -75,6 +75,23 @@ def main() -> None:
         "example must carry metric arrow, numbers and date"
     assert len(example.split()) <= 10, "example subject too long to glance-read"
 
+    # Second pass (revision): prove the example's arrow is a real
+    # cost going down, not two numbers in any order — parse both
+    # sides of the arrow and require target < now. Also require
+    # the question form a subject line is opened on, and that the
+    # formula's slots appear in the same order the example fills
+    # them (company, trigger, metric arrow, date).
+    import re
+    m = re.search(r"(\d+(?:\.\d+)?)%\s*→\s*(\d+(?:\.\d+)?)%", example)
+    assert m, "example metric arrow must carry two percentages"
+    assert float(m.group(2)) < float(m.group(1)), \
+        "example target must be below the current metric"
+    assert example.strip().endswith("?"), "example must end as a question"
+    formula = text.split("Formula:")[1].split("Example:")[0]
+    order = [formula.index(s) for s in
+             ("[Company]", "[trigger]", "[metric]", "[now]", "[target]", "[date]")]
+    assert order == sorted(order), "formula slots out of fill order"
+
     out_dir = os.environ.get("OUTPUT_DIR", "/output")
     try:
         os.makedirs(out_dir, exist_ok=True)
