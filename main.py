@@ -119,6 +119,11 @@ def check_entry(text):
     formula = text.split("Formula:")[1].split("Example:")[0]
     positions = [formula.index(slot) for slot in SLOTS]
     assert positions == sorted(positions), "formula slots out of fill order"
+    # Each slot appears exactly once: a repeated slot would
+    # make the sender fill the same blank twice and break
+    # the slot-for-slot mirror the example must keep.
+    for slot in SLOTS:
+        assert formula.count(slot) == 1, f"slot {slot} must appear once"
 
     # C2/C3/C5: the example is sendable as-is -- no blanks
     # left, the loss stated in plain mail language, a real
@@ -155,6 +160,11 @@ def check_entry(text):
         "example micro-fix stays the pay-button retry note"
     )
     assert match.group("minutes") == "10 minutes", "example fix stays 10 minutes"
+    # The minutes slot is an install-time promise: keep it a
+    # plausible micro-fix (1..60 minutes), never a rebuild
+    # dressed up as a note.
+    minutes_value = int(match.group("minutes").split()[0])
+    assert 1 <= minutes_value <= 60, "micro-fix must install within an hour"
 
     # C4: reusability lives in the Fill line. Every slot
     # whose meaning is not obvious from its name -- number,
